@@ -174,6 +174,15 @@ button:focus-visible { outline: 2px solid var(--cp-warning); outline-offset: 4px
 .opt.correct .mark, .fb.ok { color: var(--cp-success); }
 .opt.wrong { border-color: var(--cp-danger); background: color-mix(in srgb, var(--cp-danger) 12%, var(--cp-surface)); animation: shake .45s ease; }
 .opt.wrong .mark, .fb.bad { color: var(--cp-danger); }
+.opt.eliminated { border-style: dashed; background: var(--cp-surface); color: var(--cp-text-soft); text-decoration: line-through; opacity: .72; }
+.opt.eliminated .mark { color: var(--cp-text-muted); }
+.hint-button {
+  display: block; margin: 14px 0 0; padding: 8px 12px; border: 1px solid var(--cp-accent);
+  border-radius: 8px; color: var(--cp-accent); background: var(--cp-accent-soft); font-weight: 600; cursor: pointer;
+}
+.hint-button:hover:not(:disabled) { background: var(--cp-highlight); }
+.hint-button:disabled { cursor: default; opacity: .65; }
+.hint-status { min-height: 24px; margin: 8px 0 0; color: var(--cp-text-muted); font-size: 13px; }
 .fb { min-height: 48px; margin: 16px 0 0; font-size: 14px; }
 .explanation:not(:empty) {
   display: block; margin: 8px 0 16px; color: var(--cp-text); overflow-wrap: anywhere;
@@ -261,6 +270,7 @@ const QUESTIONS = [
 const card = document.getElementById("card");
 let i = 0, score = 0;
 let answered = false;
+let hintUsed = false;
 
 const scheme = window.matchMedia("(prefers-color-scheme: dark)");
 scheme.addEventListener("change", event => {
@@ -271,6 +281,7 @@ scheme.addEventListener("change", event => {
 
 function render(focusQuestion = false) {
   answered = false;
+  hintUsed = false;
   const [question, choices] = QUESTIONS[i];
   card.innerHTML = `
     <div class="mission" lang="en">EXPLORATION LOG</div>
@@ -287,6 +298,8 @@ function render(focusQuestion = false) {
       <span class="question-text"></span>
     </h2>
     <div class="opts" role="group" aria-labelledby="question"></div>
+    <button class="hint-button" type="button">50:50ヒントを使う</button>
+    <p class="hint-status" role="status" aria-live="polite" aria-atomic="true"></p>
     <p class="fb" role="status" aria-live="polite" aria-atomic="true">
       <span class="feedback-message"></span><span class="explanation"></span>
     </p>
@@ -301,6 +314,7 @@ function render(focusQuestion = false) {
     button.onclick = () => answer(n);
     box.appendChild(button);
   });
+  card.querySelector(".hint-button").onclick = useHint;
   const next = card.querySelector(".next");
   next.textContent = i === QUESTIONS.length - 1 ? "探査の結果を見る →" : "次の問題へ →";
   next.onclick = () => {
@@ -310,12 +324,37 @@ function render(focusQuestion = false) {
   if (focusQuestion) card.querySelector(".q").focus();
 }
 
-function answer(n) {
-  if (answered) return;
-  answered = true;
-  const [, choices, correct, explanation] = QUESTIONS[i];
+function useHint() {
+  const hint = card.querySelector(".hint-button");
+  if (answered || hintUsed || hint.disabled) return;
+  hintUsed = true;
+  const correct = QUESTIONS[i][2];
   const buttons = [...card.querySelectorAll(".opt")];
+  const incorrect = buttons.map((_, n) => n).filter(n => n !== correct);
+  for (let remaining = incorrect.length; remaining > 1; remaining--) {
+    const swap = Math.floor(Math.random() * remaining);
+    [incorrect[remaining - 1], incorrect[swap]] = [incorrect[swap], incorrect[remaining - 1]];
+  }
+  incorrect.slice(0, 2).forEach(n => {
+    const button = buttons[n];
+    button.disabled = true;
+    button.classList.add("eliminated");
+    button.querySelector(".mark").textContent = "×";
+    button.setAttribute("aria-label", `${button.querySelector(".label").textContent}（50:50ヒントで除外）`);
+  });
+  hint.disabled = true;
+  hint.textContent = "50:50ヒント使用済み";
+  card.querySelector(".hint-status").textContent = "不正解の選択肢を2つ除外しました。";
+  buttons.find(button => !button.disabled).focus();
+}
+
+function answer(n) {
+  const buttons = [...card.querySelectorAll(".opt")];
+  if (answered || !buttons[n] || buttons[n].disabled) return;
+  answered = true;
   buttons.forEach(button => { button.disabled = true; });
+  card.querySelector(".hint-button").disabled = true;
+  const [, choices, correct, explanation] = QUESTIONS[i];
   buttons[correct].classList.add("correct");
   buttons[correct].querySelector(".mark").textContent = "✓";
   const feedback = card.querySelector(".fb");
