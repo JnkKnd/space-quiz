@@ -184,6 +184,9 @@ button:focus-visible { outline: 2px solid var(--cp-warning); outline-offset: 4px
 .hint-button:disabled { cursor: default; opacity: .65; }
 .hint-status { min-height: 24px; margin: 8px 0 0; color: var(--cp-text-muted); font-size: 13px; }
 .fb { min-height: 48px; margin: 16px 0 0; font-size: 14px; }
+.explanation:not(:empty) {
+  display: block; margin: 8px 0 16px; color: var(--cp-text); overflow-wrap: anywhere;
+}
 .next {
   display: block; width: 100%; padding: 12px 16px; border: 0; border-radius: 10px;
   background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; cursor: pointer;
@@ -253,16 +256,16 @@ footer { margin-top: 24px; text-align: center; color: var(--cp-text-soft); font-
 </main>
 <script>
 const QUESTIONS = [
-  ["人類で初めて宇宙に到達したのは誰？", ["ニール・アームストロング", "ユーリイ・ガガーリン", "バズ・オルドリン", "アラン・シェパード"], 1],
-  ["アポロ11号が月面着陸に成功したのは何年？", ["1965年", "1969年", "1972年", "1975年"], 1],
-  ["「赤い惑星」と呼ばれる、探査車が活躍する惑星は？", ["金星", "木星", "火星", "水星"], 2],
-  ["世界初の人工衛星の名前は？", ["エクスプローラー1号", "ボストーク1号", "スプートニク1号", "テルスター1号"], 2],
-  ["1990年に打ち上げられた宇宙望遠鏡は？", ["ハッブル", "ジェイムズ・ウェッブ", "ケプラー", "スピッツァー"], 0],
-  ["探査機カッシーニが周回した、美しい環を持つ惑星は？", ["海王星", "土星", "天王星", "木星"], 1],
-  ["初めて太陽圏を脱出し、恒星間空間に到達した探査機は？", ["パイオニア10号", "ボイジャー1号", "ニュー・ホライズンズ", "カッシーニ"], 1],
-  ["2021年2月に火星に着陸した探査車は？", ["キュリオシティ", "オポチュニティ", "パーサヴィアランス", "スピリット"], 2],
-  ["探査機ホイヘンスが着陸した、土星最大の衛星は？", ["タイタン", "エウロパ", "ガニメデ", "イオ"], 0],
-  ["太陽の光が地球に届くまでの時間は、およそどれくらい？", ["8秒", "8分", "8時間", "8日"], 1]
+  ["人類で初めて宇宙に到達したのは誰？", ["ニール・アームストロング", "ユーリイ・ガガーリン", "バズ・オルドリン", "アラン・シェパード"], 1, "1961年、ガガーリンはボストーク1号で地球を1周し、人類初の宇宙飛行を成し遂げました。"],
+  ["アポロ11号が月面着陸に成功したのは何年？", ["1965年", "1969年", "1972年", "1975年"], 1, "1969年、アポロ11号のアームストロングとオルドリンが、人類で初めて月面に降り立ちました。"],
+  ["「赤い惑星」と呼ばれる、探査車が活躍する惑星は？", ["金星", "木星", "火星", "水星"], 2, "火星の地表に含まれる鉄が酸化し、さびのような赤い色に見えるため「赤い惑星」と呼ばれます。"],
+  ["世界初の人工衛星の名前は？", ["エクスプローラー1号", "ボストーク1号", "スプートニク1号", "テルスター1号"], 2, "1957年にソ連が打ち上げたスプートニク1号は、世界初の人工衛星として地球を周回しました。"],
+  ["1990年に打ち上げられた宇宙望遠鏡は？", ["ハッブル", "ジェイムズ・ウェッブ", "ケプラー", "スピッツァー"], 0, "ハッブル宇宙望遠鏡は1990年に打ち上げられ、地球の大気の影響を受けずに遠い星や銀河を観測しています。"],
+  ["探査機カッシーニが周回した、美しい環を持つ惑星は？", ["海王星", "土星", "天王星", "木星"], 1, "カッシーニは土星を周回しながら、その環や衛星を詳しく調べました。"],
+  ["初めて太陽圏を脱出し、恒星間空間に到達した探査機は？", ["パイオニア10号", "ボイジャー1号", "ニュー・ホライズンズ", "カッシーニ"], 1, "ボイジャー1号は2012年、太陽風がつくる領域「太陽圏」の外へ出て、恒星間空間に到達しました。"],
+  ["2021年2月に火星に着陸した探査車は？", ["キュリオシティ", "オポチュニティ", "パーサヴィアランス", "スピリット"], 2, "パーサヴィアランスは2021年2月に火星へ着陸し、過去の生命の痕跡を探すために岩石などの試料を集めています。"],
+  ["探査機ホイヘンスが着陸した、土星最大の衛星は？", ["タイタン", "エウロパ", "ガニメデ", "イオ"], 0, "ホイヘンスは2005年、土星最大の衛星タイタンの大気をパラシュートで降下し、地表に着陸しました。"],
+  ["太陽の光が地球に届くまでの時間は、およそどれくらい？", ["8秒", "8分", "8時間", "8日"], 1, "太陽から地球までは約1億5000万kmあり、光でも届くまでに約8分20秒かかります。"]
 ];
 const card = document.getElementById("card");
 let i = 0, score = 0;
@@ -297,7 +300,9 @@ function render(focusQuestion = false) {
     <div class="opts" role="group" aria-labelledby="question"></div>
     <button class="hint-button" type="button">50:50ヒントを使う</button>
     <p class="hint-status" role="status" aria-live="polite" aria-atomic="true"></p>
-    <p class="fb" role="status" aria-live="polite" aria-atomic="true"></p>
+    <p class="fb" role="status" aria-live="polite" aria-atomic="true">
+      <span class="feedback-message"></span><span class="explanation"></span>
+    </p>
     <div class="action-slot"><button class="next" hidden></button></div>`;
   card.querySelector(".question-text").textContent = question;
   const box = card.querySelector(".opts");
@@ -349,20 +354,22 @@ function answer(n) {
   answered = true;
   buttons.forEach(button => { button.disabled = true; });
   card.querySelector(".hint-button").disabled = true;
-  const correct = QUESTIONS[i][2];
+  const [, choices, correct, explanation] = QUESTIONS[i];
   buttons[correct].classList.add("correct");
   buttons[correct].querySelector(".mark").textContent = "✓";
   const feedback = card.querySelector(".fb");
+  const message = feedback.querySelector(".feedback-message");
   if (n === correct) {
     score++;
-    feedback.textContent = "正解！すばらしい探査です。";
+    message.textContent = "正解！すばらしい探査です。";
     feedback.className = "fb ok";
   } else {
     buttons[n].classList.add("wrong");
     buttons[n].querySelector(".mark").textContent = "×";
-    feedback.textContent = `おしい！正解は「${QUESTIONS[i][1][correct]}」です。`;
+    message.textContent = `おしい！正解は「${choices[correct]}」です。`;
     feedback.className = "fb bad";
   }
+  feedback.querySelector(".explanation").textContent = explanation;
   card.querySelector("#score").textContent = score;
   card.querySelector("#fill").style.width = `${(i + 1) / QUESTIONS.length * 100}%`;
   card.querySelector(".bar").setAttribute("aria-valuenow", i + 1);
