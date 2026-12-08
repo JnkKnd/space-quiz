@@ -1,188 +1,368 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Space Exploration Quiz</title>
+<meta name="color-scheme" content="light dark">
+<title>宇宙探査クイズ | SPACE EXPLORER</title>
+<script>
+  (() => {
+    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const theme =
+      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
 <style>
-  :root {
-    --bg: #f4f6fb; --card: #fff; --text: #1b2033; --muted: #646b85;
-    --border: #dde2f0; --accent: #5b5bf0; --track: #e4e8f5;
-    --ok: #1fa65a; --ok-bg: #dcf6e6; --bad: #d93a3a; --bad-bg: #fde3e3;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0d1020; --card: #171b30; --text: #e8ebf7; --muted: #9aa2c2;
-      --border: #2a3050; --accent: #8a8aff; --track: #262c4a;
-      --ok: #3ddc84; --ok-bg: #123524; --bad: #ff6b6b; --bad-bg: #3d1a1f;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
-    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    display: flex; justify-content: center; align-items: flex-start; padding: 32px 16px;
-  }
-  main { width: 100%; max-width: 440px; }
-  h1 { font-size: 20px; margin: 0 0 16px; text-align: center; }
-  .card {
-    --card: rgba(255,255,255,.07); --text: #eef0ff; --muted: #a9b0d6; --border: rgba(255,255,255,.18);
-    --accent: #9a9aff; --track: rgba(255,255,255,.15);
-    --ok: #3ddc84; --ok-bg: rgba(61,220,132,.2); --bad: #ff6b6b; --bad-bg: rgba(255,107,107,.2);
-    color: var(--text);
-    background:
-      radial-gradient(circle at 85% 8%, rgba(224,91,214,.35), transparent 45%),
-      radial-gradient(circle at 10% 95%, rgba(60,140,255,.30), transparent 50%),
-      radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 60%, #fff, transparent),
-      radial-gradient(1px 1px at 45% 80%, #fff, transparent), radial-gradient(1px 1px at 90% 40%, #fff, transparent),
-      linear-gradient(160deg, #0b0f2e, #1a1245 60%, #2a1458);
-    border: 1px solid var(--border); border-radius: 14px;
-    padding: 20px; box-shadow: 0 8px 28px rgba(10,10,50,.35);
-  }
-  .top { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
-  .top b { color: var(--text); }
-  .bar { height: 8px; background: var(--track); border-radius: 99px; overflow: hidden; margin-bottom: 20px; }
-  .bar div { height: 100%; width: 0; background: linear-gradient(90deg, #5b5bf0, #e05bd6, #ff9a3c); border-radius: 99px; transition: width .4s ease; }
-  .q { font-size: 16px; font-weight: 600; margin: 0 0 14px; }
-  .opts { display: grid; gap: 10px; }
-  button.opt {
-    font: inherit; color: inherit; text-align: left; cursor: pointer;
-    background: var(--card); border: 2px solid var(--border); border-radius: 10px; padding: 11px 14px;
-    transition: border-color .15s, transform .15s, background .15s;
-  }
-  button.opt:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
-  button.opt:focus-visible, .next:focus-visible { outline: 3px solid #ffd35b; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(255,211,91,.25); }
-  button.opt:disabled { cursor: default; }
-  .opt.correct { background: var(--ok-bg); border-color: var(--ok); animation: pop .45s ease; }
-  .opt.wrong { background: var(--bad-bg); border-color: var(--bad); animation: shake .45s ease; }
-  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
-  @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
-  .fb { min-height: 22px; margin: 14px 0 0; font-weight: 600; }
-  .fb.ok { color: var(--ok); } .fb.bad { color: var(--bad); }
-  .next {
-    font: inherit; font-weight: 600; margin-top: 12px; width: 100%; padding: 11px; border: 0; border-radius: 10px;
-    background: var(--accent); color: #fff; cursor: pointer; visibility: hidden;
-  }
-  .next.show { visibility: visible; animation: pop .3s ease; }
-  .result { text-align: center; }
-  .emoji { font-size: 64px; animation: bounce 1s ease infinite; }
-  @keyframes bounce { 50% { transform: translateY(-10px); } }
-  .big { font-size: 32px; font-weight: 700; margin: 4px 0; }
-  .msg { color: var(--muted); margin: 0 0 16px; }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .confetti { display: none; } }
-  body::before, body::after {
-    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
-    background-repeat: repeat;
-  }
-  body::before {
-    background-image:
-      radial-gradient(1px 1px at 20px 30px, rgba(255,255,255,.8), transparent),
-      radial-gradient(1px 1px at 120px 90px, rgba(255,255,255,.6), transparent),
-      radial-gradient(1.5px 1.5px at 200px 40px, rgba(255,255,255,.7), transparent),
-      radial-gradient(1px 1px at 60px 160px, rgba(255,255,255,.5), transparent);
-    background-size: 240px 200px; opacity: .35; animation: twinkle 5s ease-in-out infinite alternate;
-  }
-  body::after {
-    background-image:
-      radial-gradient(1.5px 1.5px at 80px 60px, rgba(255,255,255,.9), transparent),
-      radial-gradient(1px 1px at 170px 150px, rgba(255,255,255,.7), transparent),
-      radial-gradient(1px 1px at 30px 120px, rgba(255,255,255,.6), transparent);
-    background-size: 310px 260px; opacity: .2; animation: twinkle 7s ease-in-out 1s infinite alternate-reverse;
-  }
-  @media (prefers-color-scheme: light) { body::before, body::after { filter: invert(1) hue-rotate(200deg); } }
-  @keyframes twinkle { from { opacity: .1; } to { opacity: .5; } }
-  .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: 14px; }
-  .confetti i {
-    position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px;
-    animation: fall 3s linear infinite;
-  }
-  @keyframes fall { to { transform: translateY(520px) rotate(720deg); } }
-  .card { position: relative; }
-  .result.win .big { background: linear-gradient(90deg, #ffd35b, #ff7ac6, #7ab8ff); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 40px; }
-  .result.win .emoji { font-size: 76px; }
+:root {
+  color-scheme: light;
+  --cp-bg: #f7f4ef;
+  --cp-bg-elevated: #fcfbf8;
+  --cp-surface: #ffffff;
+  --cp-surface-soft: #f5f5f5;
+  --cp-border: #dedede;
+  --cp-border-strong: #919191;
+  --cp-text: #242424;
+  --cp-text-muted: #5c5c5c;
+  --cp-text-soft: #6f6f6f;
+  --cp-accent: #b11f4b;
+  --cp-accent-hover: #9a1a41;
+  --cp-accent-soft: rgba(177, 31, 75, 0.08);
+  --cp-accent-fg: #ffffff;
+  --cp-success: #16a34a;
+  --cp-danger: #dc2626;
+  --cp-warning: #f59e0b;
+  --cp-link: #0078d4;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+  --cp-overlay: rgba(255, 255, 255, 0.8);
+  --cp-panel: rgba(255, 255, 255, 0.86);
+  --cp-panel-strong: rgba(255, 255, 255, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.55);
+  --cp-highlight: rgba(177, 31, 75, 0.12);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-bg: #3d3b3a;
+  --cp-bg-elevated: #343231;
+  --cp-surface: #292929;
+  --cp-surface-soft: #2e2e2e;
+  --cp-border: #474747;
+  --cp-border-strong: #5f5f5f;
+  --cp-text: #dedede;
+  --cp-text-muted: #919191;
+  --cp-text-soft: #b0b0b0;
+  --cp-accent: #fd8ea1;
+  --cp-accent-hover: #fb7b91;
+  --cp-accent-soft: rgba(253, 142, 161, 0.14);
+  --cp-accent-fg: #1a1a1a;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #4da6ff;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+  --cp-overlay: rgba(41, 41, 41, 0.88);
+  --cp-panel: rgba(41, 41, 41, 0.72);
+  --cp-panel-strong: rgba(41, 41, 41, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.04);
+  --cp-highlight: rgba(253, 142, 161, 0.12);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 48px 20px;
+  display: grid;
+  place-items: center;
+  background: var(--cp-bg);
+  color: var(--cp-text);
+  font: 15px/1.7 "Yu Gothic UI", "Segoe UI", Aptos, Calibri, sans-serif;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 24px 32px, var(--cp-text-soft) 98%, var(--cp-bg)),
+    radial-gradient(1px 1px at 180px 140px, var(--cp-text-soft) 98%, var(--cp-bg));
+  background-size: 240px 200px;
+  opacity: .14;
+  animation: twinkle 6s ease-in-out infinite alternate;
+}
+main { position: relative; width: 100%; max-width: 448px; }
+.eyebrow {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  color: var(--cp-accent); font-size: 11px; font-weight: 700; letter-spacing: .22em;
+}
+.eyebrow::before, .eyebrow::after {
+  content: ""; width: 28px; height: 1px; background: var(--cp-border-strong);
+}
+header { text-align: center; margin-bottom: 28px; }
+h1 { margin: 8px 0; font-size: 28px; letter-spacing: .08em; line-height: 1.4; }
+.intro { margin: 0; color: var(--cp-text-muted); font-size: 14px; }
+.card {
+  --cp-surface: #292929;
+  --cp-surface-soft: #2e2e2e;
+  --cp-border: #474747;
+  --cp-text: #dedede;
+  --cp-text-muted: #b0b0b0;
+  --cp-accent: #fd8ea1;
+  --cp-accent-hover: #fb7b91;
+  --cp-accent-fg: #1a1a1a;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #4da6ff;
+  --cp-sheen: rgba(255, 255, 255, 0.04);
+  position: relative; overflow: hidden; color-scheme: dark;
+  padding: 28px; border: 1px solid var(--cp-border); border-radius: 16px;
+  background: var(--cp-surface); color: var(--cp-text);
+}
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.mission { font-size: 11px; letter-spacing: .16em; color: var(--cp-accent); }
+.counter { font-size: 14px; color: var(--cp-text-muted); }
+.counter b { font-size: 18px; color: var(--cp-text); }
+.score { padding: 4px 12px; border: 1px solid var(--cp-border); border-radius: 10px; }
+.score span { color: var(--cp-warning); margin-right: 4px; }
+.bar { height: 4px; margin: 16px 0 28px; background: var(--cp-border); border-radius: 10px; overflow: hidden; }
+#fill { height: 100%; background: var(--cp-accent); border-radius: inherit; transition: width .4s ease; }
+.illustration {
+  position: relative; display: grid; place-items: center; height: 112px; margin: 0 0 24px;
+  background:
+    radial-gradient(1px 1px at 12% 30%, var(--cp-text-muted) 98%, var(--cp-surface)),
+    radial-gradient(2px 2px at 82% 18%, var(--cp-warning) 98%, var(--cp-surface)),
+    radial-gradient(1px 1px at 72% 80%, var(--cp-text-muted) 98%, var(--cp-surface)),
+    radial-gradient(1px 1px at 25% 85%, var(--cp-accent) 98%, var(--cp-surface));
+}
+.orbit { position: absolute; width: 150px; height: 60px; border: 1px solid var(--cp-border); border-radius: 50%; transform: rotate(-25deg); }
+.orbit::after { content: ""; position: absolute; width: 6px; height: 6px; top: 4px; left: 26px; border-radius: 50%; background: var(--cp-accent); }
+.rocket { position: relative; font-size: 52px; line-height: 1; animation: float 4s ease-in-out infinite; }
+.q {
+  display: flex; flex-direction: column; gap: 12px;
+  min-height: 54px; margin: 0 0 20px; padding: 16px;
+  border: 1px solid var(--cp-border); border-left: 3px solid var(--cp-accent);
+  border-radius: 6px; background-color: var(--cp-surface);
+  background-image:
+    linear-gradient(var(--cp-sheen) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cp-sheen) 1px, transparent 1px);
+  background-size: 20px 20px;
+  color: var(--cp-text); font-size: 18px; font-weight: 600; line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.question-meta {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding-bottom: 8px; border-bottom: 1px solid var(--cp-border);
+  color: var(--cp-accent); font: 11px/1.5 Consolas, "Courier New", monospace;
+  letter-spacing: .08em;
+}
+.q:focus-visible { outline: 2px solid var(--cp-warning); outline-offset: 4px; }
+.opts { display: grid; gap: 10px; }
+button { font: inherit; touch-action: manipulation; }
+.opt {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px;
+  padding: 12px 14px; text-align: left; color: var(--cp-text); background: var(--cp-surface-soft);
+  border: 1px solid var(--cp-border); border-radius: 10px; cursor: pointer;
+  transition: border-color .2s, background .2s, transform .2s;
+}
+.number { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border: 1px solid var(--cp-border); border-radius: 6px; font: 12px Consolas, monospace; color: var(--cp-text-muted); }
+.mark { margin-left: auto; font-size: 18px; font-weight: 700; }
+.opt:hover:not(:disabled) { border-color: var(--cp-accent); transform: translateY(-2px); }
+button:focus-visible { outline: 2px solid var(--cp-warning); outline-offset: 4px; }
+.opt:disabled { cursor: default; opacity: 1; }
+.opt.correct { border-color: var(--cp-success); background: color-mix(in srgb, var(--cp-success) 12%, var(--cp-surface)); animation: pop .45s ease; }
+.opt.correct .mark, .fb.ok { color: var(--cp-success); }
+.opt.wrong { border-color: var(--cp-danger); background: color-mix(in srgb, var(--cp-danger) 12%, var(--cp-surface)); animation: shake .45s ease; }
+.opt.wrong .mark, .fb.bad { color: var(--cp-danger); }
+.fb { min-height: 48px; margin: 16px 0 0; font-size: 14px; }
+.next {
+  display: block; width: 100%; padding: 12px 16px; border: 0; border-radius: 10px;
+  background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; cursor: pointer;
+}
+.next:hover { background: var(--cp-accent-hover); }
+.next[hidden] { display: none; }
+.action-slot { min-height: 50px; }
+.hint { margin: 20px 0 0; text-align: center; color: var(--cp-text-soft); font-size: 12px; }
+kbd { font: 11px Consolas, monospace; border: 1px solid var(--cp-border-strong); border-radius: 4px; padding: 2px 5px; }
+footer { margin-top: 24px; text-align: center; color: var(--cp-text-soft); font-size: 10px; letter-spacing: .2em; }
+.result { position: relative; text-align: center; padding: 24px 0 4px; }
+.emoji { font-size: 72px; line-height: 1.5; animation: float 3s ease-in-out infinite; }
+.result h2 { margin: 16px 0 8px; font-size: 22px; }
+.big { font-size: 56px; font-weight: 700; color: var(--cp-accent); line-height: 1.4; }
+.big small { font-size: 20px; color: var(--cp-text-muted); font-weight: 400; }
+.msg { min-height: 52px; margin: 16px 0 28px; color: var(--cp-text-muted); font-size: 14px; }
+.result.win {
+  background: radial-gradient(ellipse at 50% 24%, color-mix(in srgb, var(--cp-warning) 12%, transparent), transparent 65%);
+}
+.win .mission { color: var(--cp-warning); }
+.win .emoji {
+  position: relative; display: grid; place-items: center;
+  width: 160px; height: 160px; margin: 28px auto 24px;
+  border: 1px solid var(--cp-warning); border-radius: 50%;
+  background: color-mix(in srgb, var(--cp-warning) 8%, var(--cp-surface));
+  font-size: 88px;
+}
+.win .emoji::before {
+  content: ""; position: absolute; inset: 8px;
+  border: 1px dashed var(--cp-warning); border-radius: inherit; opacity: .5;
+}
+.win .emoji::after {
+  content: "✦"; position: absolute; top: -12px; right: 0;
+  color: var(--cp-warning); font-size: 32px;
+}
+.honor {
+  display: inline-block; margin: 0 0 4px; padding: 4px 12px;
+  border: 1px solid var(--cp-warning); border-radius: 6px;
+  color: var(--cp-warning); font-size: 14px; font-weight: 600; letter-spacing: .08em;
+}
+.win .big { color: var(--cp-warning); font-size: 72px; }
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -16px; width: 6px; height: 10px; border-radius: 2px; animation: fall 3s linear infinite; }
+.confetti i:nth-child(3n) { width: 8px; height: 8px; border-radius: 50%; }
+@keyframes fall { to { transform: translateY(650px) rotate(720deg); } }
+@keyframes float { 50% { transform: translateY(-6px); } }
+@keyframes twinkle { to { opacity: .28; } }
+@keyframes pop { 40% { transform: scale(1.025); } }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@media (max-width: 380px) { body { padding: 28px 16px; } .card { padding: 20px; } h1 { font-size: 24px; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .confetti { display: none; }
+}
 </style>
 </head>
 <body>
 <main>
-  <h1>🚀 Space Exploration Quiz</h1>
+  <header>
+    <div class="eyebrow" lang="en">SPACE EXPLORER</div>
+    <h1>宇宙探査クイズ</h1>
+    <p class="intro">10の問いで、未知への旅に出よう。</p>
+  </header>
   <div class="card" id="card"></div>
+  <p class="hint"><kbd>1</kbd> 〜 <kbd>4</kbd> で回答 <span aria-hidden="true"> · </span> 全10問・時間制限なし</p>
+  <footer lang="en">A SMALL STEP INTO THE UNIVERSE</footer>
 </main>
 <script>
 const QUESTIONS = [
-  ["Who was the first human to travel into space?", ["Neil Armstrong", "Yuri Gagarin", "Buzz Aldrin", "Alan Shepard"], 1],
-  ["Which year did Apollo 11 land on the Moon?", ["1965", "1969", "1972", "1975"], 1],
-  ["Which planet is known as the Red Planet?", ["Venus", "Jupiter", "Mars", "Mercury"], 2],
-  ["What was the first artificial satellite?", ["Explorer 1", "Vostok 1", "Sputnik 1", "Telstar"], 2],
-  ["Which space telescope launched in 1990?", ["Hubble", "James Webb", "Kepler", "Spitzer"], 0],
-  ["Which planet has the most prominent ring system?", ["Neptune", "Saturn", "Uranus", "Jupiter"], 1],
-  ["What is the name of the first spacecraft to leave the solar system's heliosphere?", ["Pioneer 10", "Voyager 1", "New Horizons", "Cassini"], 1],
-  ["Which rover landed on Mars in February 2021?", ["Curiosity", "Opportunity", "Perseverance", "Spirit"], 2],
-  ["What is the largest moon of Saturn?", ["Titan", "Europa", "Ganymede", "Io"], 0],
-  ["Approximately how long does light from the Sun take to reach Earth?", ["8 seconds", "8 minutes", "8 hours", "8 days"], 1]
+  ["人類で初めて宇宙に到達したのは誰？", ["ニール・アームストロング", "ユーリイ・ガガーリン", "バズ・オルドリン", "アラン・シェパード"], 1],
+  ["アポロ11号が月面着陸に成功したのは何年？", ["1965年", "1969年", "1972年", "1975年"], 1],
+  ["「赤い惑星」と呼ばれる、探査車が活躍する惑星は？", ["金星", "木星", "火星", "水星"], 2],
+  ["世界初の人工衛星の名前は？", ["エクスプローラー1号", "ボストーク1号", "スプートニク1号", "テルスター1号"], 2],
+  ["1990年に打ち上げられた宇宙望遠鏡は？", ["ハッブル", "ジェイムズ・ウェッブ", "ケプラー", "スピッツァー"], 0],
+  ["探査機カッシーニが周回した、美しい環を持つ惑星は？", ["海王星", "土星", "天王星", "木星"], 1],
+  ["初めて太陽圏を脱出し、恒星間空間に到達した探査機は？", ["パイオニア10号", "ボイジャー1号", "ニュー・ホライズンズ", "カッシーニ"], 1],
+  ["2021年2月に火星に着陸した探査車は？", ["キュリオシティ", "オポチュニティ", "パーサヴィアランス", "スピリット"], 2],
+  ["探査機ホイヘンスが着陸した、土星最大の衛星は？", ["タイタン", "エウロパ", "ガニメデ", "イオ"], 0],
+  ["太陽の光が地球に届くまでの時間は、およそどれくらい？", ["8秒", "8分", "8時間", "8日"], 1]
 ];
 const card = document.getElementById("card");
 let i = 0, score = 0;
+let answered = false;
 
-function render() {
-  const [q, opts] = QUESTIONS[i];
+const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+scheme.addEventListener("change", event => {
+  if (!new URLSearchParams(window.location.search).has("scoutTheme")) {
+    document.documentElement.dataset.theme = event.matches ? "dark" : "light";
+  }
+});
+
+function render(focusQuestion = false) {
+  answered = false;
+  const [question, choices] = QUESTIONS[i];
   card.innerHTML = `
-    <div class="top"><span>Question <b>${i + 1}</b> / ${QUESTIONS.length}</span><span>Score: <b id="score">${score}</b></span></div>
-    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${QUESTIONS.length}" aria-valuenow="${i}"><div id="fill"></div></div>
-    <p class="q"></p><div class="opts"></div>
-    <p class="fb" aria-live="polite"></p>
-    <button class="next"></button>`;
-  card.querySelector(".q").textContent = q;
+    <div class="mission" lang="en">EXPLORATION LOG</div>
+    <div class="top">
+      <span class="counter">問題 <b>${String(i + 1).padStart(2, "0")}</b> / ${QUESTIONS.length}</span>
+      <span class="counter score"><span aria-hidden="true">✦</span> スコア <b id="score">${score}</b></span>
+    </div>
+    <div class="bar" role="progressbar" aria-label="回答済みの問題数" aria-valuemin="0" aria-valuemax="${QUESTIONS.length}" aria-valuenow="${i}">
+      <div id="fill" style="width:${i / QUESTIONS.length * 100}%"></div>
+    </div>
+    <div class="illustration" aria-hidden="true"><div class="orbit"></div><span class="rocket">🚀</span></div>
+    <h2 class="q" tabindex="-1" id="question">
+      <span class="question-meta" aria-hidden="true"><span>MISSION BRIEF</span><span>${String(i + 1).padStart(2, "0")} / ${QUESTIONS.length}</span></span>
+      <span class="question-text"></span>
+    </h2>
+    <div class="opts" role="group" aria-labelledby="question"></div>
+    <p class="fb" role="status" aria-live="polite" aria-atomic="true"></p>
+    <div class="action-slot"><button class="next" hidden></button></div>`;
+  card.querySelector(".question-text").textContent = question;
   const box = card.querySelector(".opts");
-  opts.forEach((t, n) => {
-    const b = document.createElement("button");
-    b.className = "opt"; b.textContent = t;
-    b.onclick = () => answer(n);
-    box.appendChild(b);
+  choices.forEach((text, n) => {
+    const button = document.createElement("button");
+    button.className = "opt";
+    button.innerHTML = `<span class="number" aria-hidden="true">${n + 1}</span><span class="label"></span><span class="mark" aria-hidden="true"></span>`;
+    button.querySelector(".label").textContent = text;
+    button.onclick = () => answer(n);
+    box.appendChild(button);
   });
   const next = card.querySelector(".next");
-  next.textContent = i === QUESTIONS.length - 1 ? "See results" : "Next question →";
-  next.onclick = () => { i++; i < QUESTIONS.length ? render() : finish(); };
-  requestAnimationFrame(() => card.querySelector("#fill").style.width = (i / QUESTIONS.length * 100) + "%");
+  next.textContent = i === QUESTIONS.length - 1 ? "探査の結果を見る →" : "次の問題へ →";
+  next.onclick = () => {
+    i++;
+    i < QUESTIONS.length ? render(true) : finish();
+  };
+  if (focusQuestion) card.querySelector(".q").focus();
 }
 
 function answer(n) {
+  if (answered) return;
+  answered = true;
   const correct = QUESTIONS[i][2];
-  const btns = [...card.querySelectorAll(".opt")];
-  btns.forEach(b => b.disabled = true);
-  const fb = card.querySelector(".fb");
-  btns[n].classList.add(n === correct ? "correct" : "wrong");
-  if (n === correct) { score++; fb.textContent = "✅ Correct!"; fb.className = "fb ok"; }
-  else { btns[correct].classList.add("correct"); fb.textContent = "❌ Not quite — the right answer is highlighted."; fb.className = "fb bad"; }
+  const buttons = [...card.querySelectorAll(".opt")];
+  buttons.forEach(button => { button.disabled = true; });
+  buttons[correct].classList.add("correct");
+  buttons[correct].querySelector(".mark").textContent = "✓";
+  const feedback = card.querySelector(".fb");
+  if (n === correct) {
+    score++;
+    feedback.textContent = "正解！すばらしい探査です。";
+    feedback.className = "fb ok";
+  } else {
+    buttons[n].classList.add("wrong");
+    buttons[n].querySelector(".mark").textContent = "×";
+    feedback.textContent = `おしい！正解は「${QUESTIONS[i][1][correct]}」です。`;
+    feedback.className = "fb bad";
+  }
   card.querySelector("#score").textContent = score;
-  card.querySelector("#fill").style.width = ((i + 1) / QUESTIONS.length * 100) + "%";
+  card.querySelector("#fill").style.width = `${(i + 1) / QUESTIONS.length * 100}%`;
   card.querySelector(".bar").setAttribute("aria-valuenow", i + 1);
-  card.querySelector(".next").classList.add("show");
-  card.querySelector(".next").focus();
+  const next = card.querySelector(".next");
+  next.hidden = false;
+  next.focus();
 }
 
 function finish() {
-  const r = score === 10 ? ["🏆", "Mission perfect! You're a true astronaut."]
-    : score >= 8 ? ["🚀", "Excellent! Ready for launch."]
-    : score >= 5 ? ["🌍", "Good flight — a bit more training and you'll reach orbit."]
-    : ["🛰️", "Houston, we have a problem. Try again!"];
+  const reaction = score === QUESTIONS.length ? ["🏆", "パーフェクト・ミッション！", "全問正解！あなたは宇宙探査のエキスパート。"]
+    : score >= 8 ? ["🚀", "次の宇宙飛行士は、あなた！", "すばらしい知識です。さらに遠い宇宙へ出発しよう。"]
+    : score >= 5 ? ["🌍", "軌道投入まで、あと少し！", "いい旅でした。もう一度挑戦して、新しい発見を。"]
+    : ["🛰️", "探査は、ここから始まる。", "宇宙にはまだまだ発見がいっぱい。次の挑戦へ！"];
   const win = score >= 8;
-  const colors = ["#ffd35b", "#ff7ac6", "#7ab8ff", "#3ddc84", "#ff9a3c"];
-  const confetti = win ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 36 }, (_, k) =>
-    `<i style="left:${(k * 37) % 100}%;background:${colors[k % 5]};animation-delay:${-(k % 9) * .35}s;animation-duration:${2.4 + (k % 5) * .4}s"></i>`).join("")}</div>` : "";
+  const colors = ["--cp-warning", "--cp-accent", "--cp-link", "--cp-success"];
+  const confetti = win ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 48 }, (_, k) =>
+    `<i style="left:${k * 37 % 100}%;background:var(${colors[k % colors.length]});animation-delay:${-(k % 9) * .35}s;animation-duration:${2.4 + (k % 5) * .4}s"></i>`).join("")}</div>` : "";
   card.innerHTML = `${confetti}<div class="result${win ? " win" : ""}">
-    <div class="emoji">${r[0]}</div>
-    <div class="big">${score} / ${QUESTIONS.length}</div>
-    <p class="msg">${win ? "🎉 " : ""}${r[1]}${win ? " 🎉" : ""}</p>
-    <button class="next show" id="again">Play again</button></div>`;
-  document.getElementById("again").focus();
-  document.getElementById("again").onclick = () => { i = 0; score = 0; render(); };
+    <div class="mission" lang="en">MISSION COMPLETE</div>
+    <div class="emoji" aria-hidden="true">${reaction[0]}</div>
+    ${win ? '<p class="honor">ミッション大成功！</p>' : ""}
+    <h2>${reaction[1]}</h2>
+    <div class="big" aria-label="${QUESTIONS.length}問中${score}問正解">${score}<small> / ${QUESTIONS.length}</small></div>
+    <p class="msg">${reaction[2]}</p>
+    <button class="next" id="again">もう一度探査する ↻</button>
+  </div>`;
+  const again = document.getElementById("again");
+  again.onclick = () => { i = 0; score = 0; render(true); };
+  again.focus();
 }
-render();
-document.addEventListener("keydown", e => {
-  const n = parseInt(e.key, 10);
-  const opts = card.querySelectorAll(".opt");
-  if (n >= 1 && n <= opts.length && !opts[0].disabled) answer(n - 1);
+
+document.addEventListener("keydown", event => {
+  if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+  if (/^[1-4]$/.test(event.key) && i < QUESTIONS.length && !answered) {
+    event.preventDefault();
+    answer(Number(event.key) - 1);
+  }
 });
+render();
 </script>
 </body>
 </html>
