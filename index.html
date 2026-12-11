@@ -194,6 +194,12 @@ button:focus-visible { outline: 2px solid var(--cp-warning); outline-offset: 4px
 .next:hover { background: var(--cp-accent-hover); }
 .next[hidden] { display: none; }
 .action-slot { min-height: 50px; }
+.restart-button {
+  display: block; width: 100%; margin-top: 12px; padding: 8px 12px;
+  border: 1px solid var(--cp-border); border-radius: 8px;
+  color: var(--cp-text-muted); background: var(--cp-surface-soft); cursor: pointer;
+}
+.restart-button:hover { border-color: var(--cp-accent); color: var(--cp-accent); }
 .hint { margin: 20px 0 0; text-align: center; color: var(--cp-text-soft); font-size: 12px; }
 kbd { font: 11px Consolas, monospace; border: 1px solid var(--cp-border-strong); border-radius: 4px; padding: 2px 5px; }
 footer { margin-top: 24px; text-align: center; color: var(--cp-text-soft); font-size: 10px; letter-spacing: .2em; }
@@ -303,7 +309,8 @@ function render(focusQuestion = false) {
     <p class="fb" role="status" aria-live="polite" aria-atomic="true">
       <span class="feedback-message"></span><span class="explanation"></span>
     </p>
-    <div class="action-slot"><button class="next" hidden></button></div>`;
+    <div class="action-slot"><button class="next" hidden></button></div>
+    <button class="restart-button" type="button">最初からやり直す</button>`;
   card.querySelector(".question-text").textContent = question;
   const box = card.querySelector(".opts");
   choices.forEach((text, n) => {
@@ -321,7 +328,21 @@ function render(focusQuestion = false) {
     i++;
     i < QUESTIONS.length ? render(true) : finish();
   };
+  const restart = card.querySelector(".restart-button");
+  restart.onclick = () => {
+    if (!window.confirm("最初からやり直しますか？今回の問題位置とスコアはリセットされ、第1問・スコア0に戻ります。")) {
+      restart.focus();
+      return;
+    }
+    resetQuiz();
+  };
   if (focusQuestion) card.querySelector(".q").focus();
+}
+
+function resetQuiz() {
+  i = 0;
+  score = 0;
+  render(true);
 }
 
 function useHint() {
@@ -397,7 +418,7 @@ function finish() {
     <button class="next" id="again">もう一度探査する ↻</button>
   </div>`;
   const again = document.getElementById("again");
-  again.onclick = () => { i = 0; score = 0; render(true); };
+  again.onclick = resetQuiz;
   again.focus();
 }
 
